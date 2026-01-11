@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>万籁俱寂 | 你的“内在秩序”深度测评</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #f5f5f3;
+            --text-main: #2c2c2c;
+            --text-sub: #8c8c8c;
+            --accent: #4a4a4a;
+            --border: #e0e0e0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Optima", "PingFang SC", "Hiragino Sans GB", sans-serif; background-color: var(--bg-color); color: var(--text-main); display: flex; justify-content: center; min-height: 100vh; }
+        #app { width: 100%; max-width: 500px; background: #fff; min-height: 100vh; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        #quiz { padding: 40px 25px; }
+        .header { text-align: center; margin-bottom: 60px; }
+        .header h1 { font-size: 1.4rem; letter-spacing: 0.6rem; font-weight: 300; margin-bottom: 8px; }
+        .header p { font-size: 0.7rem; color: var(--text-sub); letter-spacing: 0.2rem; }
+        .progress-container { width: 100%; height: 1px; background: #eee; margin: 30px auto; position: relative; }
+        #progress { height: 100%; background: var(--accent); width: 0%; transition: width 0.5s; }
+        .q-num { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 15px; display: block; letter-spacing: 1px; }
+        .q-text { font-size: 1.15rem; margin-bottom: 40px; font-weight: 400; min-height: 60px; }
+        .options .option-btn { display: block; width: 100%; padding: 18px 20px; margin-bottom: 12px; background: #fff; border: 1px solid var(--border); text-align: left; cursor: pointer; font-size: 0.9rem; color: var(--text-main); transition: all 0.2s; }
+        .options .option-btn:hover { background: #fdfdfd; border-color: #aaa; }
+
+        #report { display: none; animation: fadeIn 1s ease; padding-bottom: 50px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .report-img { width: 100%; height: 320px; background-size: cover; background-position: center; }
+        .report-inner { padding: 30px 30px; }
+        .report-tagline { font-size: 0.7rem; color: var(--text-sub); letter-spacing: 3px; margin-bottom: 10px; display: block; text-align: center; }
+        .report-title { font-size: 1.8rem; text-align: center; font-weight: 300; margin-bottom: 20px; letter-spacing: 2px; }
+
+        /* --- 修改部分开始 --- */
+        .chart-container {
+            position: relative;
+            margin: 20px auto 40px auto; /* margin: auto 实现水平居中 */
+            height: 300px; /* 稍微调高一点高度 */
+            width: 100%;
+            max-width: 380px; /* 关键：限制最大宽度，margin auto 才会生效 */
+            display: flex; /* 双重保险：使用 flex 让内部 canvas 居中 */
+            justify-content: center;
+            align-items: center;
+        }
+        /* --- 修改部分结束 --- */
+
+        .report-desc { font-size: 0.9rem; color: #444; text-align: justify; margin-bottom: 40px; line-height: 2; }
+        .report-meta { border-top: 1px solid #f0f0f0; padding-top: 30px; }
+        .meta-row { display: flex; margin-bottom: 15px; font-size: 0.85rem; }
+        .meta-label { width: 70px; color: var(--text-sub); font-size: 0.75rem; flex-shrink: 0;}
+        .save-hint { text-align: center; font-size: 0.7rem; color: #ccc; margin-top: 40px; border-top: 1px dashed #eee; padding-top: 20px;}
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="quiz">
+        <div class="header">
+            <h1>万籁俱寂</h1>
+            <p>THE ART OF SILENCE</p>
+            <div class="progress-container"><div id="progress"></div></div>
+        </div>
+        <div class="question-box">
+            <span class="q-num" id="q-index">01 / 10</span>
+            <p class="q-text" id="q-text">Loading...</p>
+            <div class="options" id="options"></div>
+        </div>
+    </div>
+
+    <div id="report">
+        <div class="report-img" id="res-img"></div>
+        <div class="report-inner">
+            <span class="report-tagline">INNER ARCHITECTURE</span>
+            <h2 class="report-title" id="res-title"></h2>
+            <div class="chart-container"><canvas id="radarChart"></canvas></div>
+            <p class="report-desc" id="res-desc"></p>
+            <div class="report-meta">
+                <div class="meta-row"><div class="meta-label">精神原色</div><div id="res-color"></div></div>
+                <div class="meta-row"><div class="meta-label">气味意象</div><div id="res-smell"></div></div>
+                <div class="meta-row"><div class="meta-label">共鸣语录</div><div id="res-quote"></div></div>
+            </div>
+<!--            <p class="save-hint">长按保存你的精神图鉴</p>-->
+            <center><button onclick="location.reload()" style="margin-top:20px; background:none; border:none; color:#ccc; cursor:pointer; text-decoration:underline;">重新测试</button></center>
+        </div>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "清晨醒来，如果世界失去所有声音，你第一眼想看到什么？", options: [{t:"窗帘缝隙透进的一线微光", s:"B"}, {t:"玻璃杯里静止的水面", s:"C"}, {t:"墙上斑驳且缓慢移动的树影", s:"A"}, {t:"木地板上堆放的旧书", s:"D"}] },
+        { q: "你走进一间只有白色的房间，你会坐在哪里？", options: [{t:"房间正中央的冰冷地板", s:"A"}, {t:"靠窗能触摸到阳光的地方", s:"B"}, {t:"角落阴影处的扶手椅", s:"D"}, {t:"靠墙站着，观察空间的结构", s:"C"}] },
+        { q: "如果寂静有质感，你觉得它摸起来像什么？", options: [{t:"粗糙且冰凉的清水混凝土", s:"A"}, {t:"晾晒在微风中的干爽棉麻", s:"D"}, {t:"细腻且无声流动的细砂", s:"C"}, {t:"被雨水浸湿的深色大理石", s:"B"}] },
+        { q: "当你感到社交疲惫时，你倾向于如何“隐身”？", options: [{t:"彻底断联，消失在所有人视线里", s:"A"}, {t:"在人群中维持礼貌但疏离的微笑", s:"C"}, {t:"去自然中听风声和鸟鸣", s:"B"}, {t:"躲进熟悉的房间，整理旧物", s:"D"}] },
+        { q: "哪种天气最能让你产生“自洽”的安全感？", options: [{t:"雾气弥漫，看不清远方的清晨", s:"B"}, {t:"极度晴朗、影子锐利的午后", s:"A"}, {t:"大雨滂沱，世界只剩下雨声的深夜", s:"C"}, {t:"云层厚重、光线柔和的阴天", s:"D"}] },
+        { q: "在美术馆看到一幅全黑的油画，你的第一反应是？", options: [{t:"感受到一种压倒性的平静", s:"C"}, {t:"开始寻找画面里细微的纹理", s:"B"}, {t:"觉得压抑，想快步走开", s:"D"}, {t:"好奇画家当时在想什么", s:"A"}] },
+        { q: "如果可以带走一种声音作为永久收藏，你会选？", options: [{t:"积雪压断枯枝的清脆声", s:"A"}, {t:"远处深山传来的古钟残音", s:"C"}, {t:"壁炉里木材燃烧的噼啪声", s:"D"}, {t:"空旷山谷里的风声回响", s:"B"}] },
+        { q: "你理想中的办公/创作空间是？", options: [{t:"极简主义，桌面上空无一物", s:"A"}, {t:"充满植物，像个小森林", s:"B"}, {t:"光线昏暗，只有一盏台灯", s:"C"}, {t:"充满生活痕迹，温暖而杂乱", s:"D"}] },
+        { q: "遇到无法解决的烦恼，你会？", options: [{t:"坐着发呆，直到情绪被时间稀释", s:"C"}, {t:"疯狂打扫卫生，整理物理空间", s:"A"}, {t:"去长途漫步，走到体力耗尽", s:"B"}, {t:"写一封不会寄出的信", s:"D"}] },
+        { q: "你要离开“寂静之境”了，你会留下什么？", options: [{t:"一张写着“我来过”的白纸", s:"C"}, {t:"一个静止的闹钟", s:"A"}, {t:"一瓣随手捡起的落花", s:"B"}, {t:"一段只有自己听见的呼吸", s:"D"}] }
+    ];
+
+    const results = {
+        "A": { title: "月岩灰 · 恒定之寂", color: "Lunar Gray / 灰度 60%", smell: "冷杉、玄武岩、干燥的灰尘", quote: "“真正的力量，往往在沉默中生长。”", img: "https://images.unsplash.com/photo-1510218830377-2e994ea9087d?auto=format&fit=crop&w=800&q=80", desc: "你是一座混凝土构筑的灯塔，冷静、克制且拥有极强的内核边界。你不需要外界的认同来填补自我，社交对你而言往往是能量的损耗。你的寂静来自于对秩序的极致追求。" },
+        "B": { title: "林间雾 · 灵性之寂", color: "Mist Green / 烟霞绿", smell: "苔藓、湿润泥土、揉碎的嫩叶", quote: "“世界太吵，我只听见花开的声音。”", img: "https://images.unsplash.com/photo-1502082553048-f009c37129b9?auto=format&fit=crop&w=800&q=80", desc: "你像是一场还没散去的晨雾，敏感、轻盈且充满诗意。你拥有极高的审美觉察力，能从最微小的光影变化中获得高潮。" },
+        "C": { title: "深海蓝 · 幽邃之寂", color: "Deep Abyss / 普鲁士蓝", smell: "海盐、琥珀、冰冷的水蒸气", quote: "“唯有沉入海底，才能看见星空。”", img: "https://images.unsplash.com/photo-1439405326854-014607f694d7?auto=format&fit=crop&w=800&q=80", desc: "你拥有像深海般的包容力与思考深度。你的寂静不是因为无话可说，而是因为深知语言的局限。你习惯在深夜与自己对谈，在孤独中完成自愈。" },
+        "D": { title: "古木褐 · 温润之寂", color: "Old Oak / 暖调琥珀", smell: "旧书纸张、干花、烘焙过的谷物", quote: "“万物皆有裂痕，那是光照进来的地方。”", img: "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=800&q=80", desc: "你的寂静是温暖的，像是在老旧书房里洒下的午后阳光。你懂得如何与时间相处，不急躁，不争抢。你拥有强大的愈合能力。" }
+    };
+
+    let step = 0;
+    let userScores = { A:0, B:0, C:0, D:0 };
+
+    function render() {
+        if(step >= questions.length) { showReport(); return; }
+        const q = questions[step];
+        document.getElementById('q-index').innerText = `${String(step+1).padStart(2,'0')} / ${questions.length}`;
+        document.getElementById('q-text').innerText = q.q;
+        const optBox = document.getElementById('options');
+        optBox.innerHTML = '';
+        q.options.forEach(o => {
+            const b = document.createElement('button');
+            b.className = 'option-btn';
+            b.innerText = o.t;
+            b.onclick = () => { userScores[o.s]++; step++; render(); };
+            optBox.appendChild(b);
+        });
+        document.getElementById('progress').style.width = (step / questions.length * 100) + '%';
+    }
+
+    function showReport() {
+        let winner = 'A';
+        let maxScore = -1;
+        for(let key in userScores) {
+            if(userScores[key] > maxScore) {
+                maxScore = userScores[key];
+                winner = key;
+            }
+        }
+
+        const data = results[winner];
+        document.getElementById('quiz').style.display = 'none';
+        document.getElementById('report').style.display = 'block';
+        document.getElementById('res-img').style.backgroundImage = `url(${data.img})`;
+        document.getElementById('res-title').innerText = data.title;
+        document.getElementById('res-desc').innerText = data.desc;
+        document.getElementById('res-color').innerText = data.color;
+        document.getElementById('res-smell').innerText = data.smell;
+        document.getElementById('res-quote').innerText = data.quote;
+
+        const finalScores = [
+            userScores['A'] * 10 + 40 + Math.random()*10,
+            userScores['C'] * 10 + 30 + Math.random()*10,
+            userScores['D'] * 10 + 50 + Math.random()*10,
+            userScores['B'] * 10 + 45 + Math.random()*10,
+            (userScores['A']+userScores['C']) * 5 + 35,
+            (userScores['B']+userScores['D']) * 5 + 40
+        ];
+
+        renderChart(finalScores);
+        window.scrollTo(0,0);
+    }
+
+    function renderChart(dataScores) {
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['边界感', '深思度', '自愈力', '觉察力', '钝感力', '松弛感'],
+                datasets: [{
+                    data: dataScores,
+                    backgroundColor: 'rgba(74, 74, 74, 0.1)',
+                    borderColor: '#4a4a4a',
+                    borderWidth: 1,
+                    pointRadius: 2,
+                    pointBackgroundColor: '#4a4a4a'
+                }]
+            },
+            options: {
+                maintainAspectRatio: false, /* 确保图表适应容器高度 */
+                scales: { r: { min: 0, max: 100, ticks: { display: false }, grid: { color: '#eee' }, pointLabels: { color: '#888', font: {size: 11} } } },
+                plugins: { legend: { display: false } }
+            }
+        });
+    }
+
+    render();
+</script>
+</body>
+</html>
